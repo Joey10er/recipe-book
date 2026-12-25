@@ -300,7 +300,8 @@ textarea:focus-visible {
   font-size: 26px;
 }
 
-.form .button + .hint {
+.form .button + .hint,
+#password-hint {
   margin-top: 8px;
 }
 

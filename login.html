@@ -22,7 +22,11 @@
       <input id="password" type="password" autocomplete="current-password" required>
 
       <!-- Only shown when creating an account -->
-      <div id="invite-box" hidden>
+      <div id="new-account" hidden>
+        <p class="hint" id="password-hint">At least 8 characters. Save it somewhere safe, because it can't be emailed to you.</p>
+        <label for="confirm">Confirm password</label>
+        <input id="confirm" type="password" autocomplete="new-password">
+
         <label for="invite">Invite code</label>
         <input id="invite" autocomplete="off">
         <p class="hint">Ask whoever shared this site with you.</p>
@@ -62,7 +66,9 @@
       get("switch").textContent = creating
         ? "Already have an account? Log in"
         : "New here? Create an account";
-      get("invite-box").hidden = !creating;
+      get("new-account").hidden = !creating;
+      get("confirm").required = creating;
+      get("confirm").value = "";
       get("invite").required = creating;
       get("password").autocomplete = creating ? "new-password" : "current-password";
       showMessage("");
@@ -73,6 +79,12 @@
       const username = get("username").value.trim();
       const password = get("password").value;
       showMessage("");
+      if (creating && password !== get("confirm").value) {
+        showMessage("Those passwords don't match. Please type them again.");
+        get("confirm").value = "";
+        get("confirm").focus();
+        return;
+      }
       get("submit").disabled = true;
 
       try {

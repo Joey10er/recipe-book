@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grocery List</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="banner banner-small">
+    <a class="site-name" href="index.html">Recipes</a>
+  </header>
+
+  <!-- Only shown when someone is logged in -->
+  <nav class="tabs" id="tabs" aria-label="Main" hidden>
+    <a href="index.html">Recipes</a>
+    <a href="kitchen.html">My Kitchen</a>
+    <a href="grocery.html" aria-current="page">Grocery List</a>
+  </nav>
+
+  <main class="list-page" id="page" hidden>
+    <h1>Grocery List</h1>
+    <p id="intro">Everything you don't have at home. Check things off as you shop.</p>
+    <p class="hint" id="count" aria-live="polite"></p>
+    <ul class="checklist shopping" id="list"></ul>
+  </main>
+
+  <p class="message page-message" id="message" role="alert" hidden></p>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="ingredients.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const get = (id) => document.getElementById(id);
+
+    function showMessage(text) {
+      get("message").textContent = text;
+      get("message").hidden = !text;
+    }
+
+    async function start() {
+      if (!accountsOn) {
+        window.location.replace("index.html");
+        return;
+      }
+      showOwner(await requireLogin());
+      document.title = "Grocery List";
+      get("tabs").hidden = false;
+
+      // The list is every ingredient that isn't checked in My Kitchen
+      const [myRecipes, kitchen] = await Promise.all([loadRecipes(), loadKitchen()]);
+      const everything = allIngredients(myRecipes);
+      const needed = everything.filter((item) => !kitchen.get(item.key)?.have);
+      get("page").hidden = false;
+
+      if (needed.length === 0) {
+        get("intro").textContent = everything.length
+          ? "You have everything for all your recipes."
+          : "Your list will fill up once you've added a recipe.";
+        return;
+      }
+
+      let left = needed.length;
+      const showCount = () => (get("count").textContent = left + " left to buy");
+      for (const item of needed) {
+        get("list").append(
+          // Checking something here also checks it in My Kitchen
+          makeCheckItem(item.label, false, async (checked) => {
+            showMessage("");
+            try {
+              await saveKitchen([{ key: item.key, label: item.label, have: checked }]);
+            } catch (error) {
+              showMessage(item.label + " didn't save. Please try again.");
+              throw error;
+            }
+            left += checked ? -1 : 1;
+            showCount();
+          })
+        );
+      }
+      showCount();
+    }
+
+    start().catch(() => showMessage("Couldn't load your list. Refresh the page to try again."));
+  </script>
+</body>
+</html>

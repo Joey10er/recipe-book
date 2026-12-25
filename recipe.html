@@ -27,6 +27,7 @@
 
           <!-- Only shown for recipes saved to an account -->
           <p class="actions" id="actions" hidden>
+            <button class="action action-main" id="share">Share recipe</button>
             <a class="action" id="edit">Edit recipe</a>
             <button class="action action-delete" id="delete">Delete recipe</button>
           </p>
@@ -58,11 +59,25 @@
     <p class="message" id="message" role="alert" hidden></p>
   </main>
 
+  <!-- Opens when someone clicks "Share recipe" -->
+  <dialog class="share" id="share-box" aria-labelledby="share-heading">
+    <h2 id="share-heading">Share this recipe</h2>
+    <p class="hint" id="share-note" role="status"></p>
+    <div class="share-preview"><img id="share-picture" alt="" hidden></div>
+    <div class="actions">
+      <button class="action action-main" id="share-send" hidden>Send to a friend</button>
+      <a class="action" id="share-save" hidden>Save picture</a>
+      <button class="action" id="share-copy">Copy as text</button>
+      <button class="action" id="share-close">Close</button>
+    </div>
+  </dialog>
+
   <!-- Load the recipes first, so the script below can use them -->
   <script src="vendor/supabase.js"></script>
   <script src="config.js"></script>
   <script src="recipes.js"></script>
   <script src="app.js"></script>
+  <script src="share.js"></script>
   <script>
     // Read the id from the page address, such as recipe.html?id=greek-salad
     const id = new URLSearchParams(window.location.search).get("id");
@@ -126,6 +141,56 @@
       document.getElementById("actions").hidden = false;
     }
 
+    // Sets up the Share button. share.js makes the picture.
+    function setUpShare(recipe, siteTitle) {
+      const get = (id) => document.getElementById(id);
+      let file = null;
+
+      get("share").addEventListener("click", async () => {
+        get("share-box").showModal();
+        if (file) return; // already made
+        get("share-note").textContent = "Making your picture...";
+        try {
+          file = await makeSharePicture(recipe, siteTitle);
+        } catch {
+          get("share-note").textContent = "The picture didn't work, but you can still copy the recipe as text.";
+          return;
+        }
+        const link = URL.createObjectURL(file);
+        get("share-picture").src = link;
+        get("share-picture").alt = "Picture of the " + recipe.name + " recipe";
+        get("share-picture").hidden = false;
+        get("share-save").href = link;
+        get("share-save").download = file.name;
+        get("share-save").hidden = false;
+        // Phones and some computers can send it straight to a message
+        get("share-send").hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+        get("share-note").textContent = "Friends don't need an account to see this picture.";
+      });
+
+      get("share-send").addEventListener("click", async () => {
+        try {
+          await navigator.share({ files: [file], title: recipe.name });
+        } catch (error) {
+          // AbortError just means they closed the share menu
+          if (error.name !== "AbortError") {
+            get("share-note").textContent = "That didn't send. Try Save picture instead.";
+          }
+        }
+      });
+
+      get("share-copy").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(recipeAsText(recipe));
+          get("share-note").textContent = "Copied. Paste it into a message.";
+        } catch {
+          get("share-note").textContent = "Your browser blocked copying. Allow it for this site, then try again.";
+        }
+      });
+
+      get("share-close").addEventListener("click", () => get("share-box").close());
+    }
+
     function showMessage(text) {
       document.getElementById("message").textContent = text;
       document.getElementById("message").hidden = false;
@@ -146,7 +211,10 @@
         return;
       }
       showRecipe(recipe, siteTitle);
-      if (accountsOn) showActions(recipe);
+      if (accountsOn) {
+        showActions(recipe);
+        setUpShare(recipe, siteTitle);
+      }
     }
 
     start().catch(() => showMessage("Couldn't load this recipe. Refresh the page to try again."));

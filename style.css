@@ -293,6 +293,17 @@ textarea:focus-visible {
   font-size: 32px;
 }
 
+.form .form-part {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 2px solid var(--page);
+  font-size: 26px;
+}
+
+.form .button + .hint {
+  margin-top: 8px;
+}
+
 .form label {
   display: block;
   margin: 24px 0 6px;
@@ -379,6 +390,47 @@ textarea:focus-visible {
   color: white;
 }
 
+.action-main {
+  background: var(--green);
+  color: white;
+}
+
+.action-main:hover {
+  background: #17452c;
+}
+
+/* The box that opens to share a recipe */
+.share {
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 24px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+}
+
+.share::backdrop {
+  background: rgba(38, 51, 43, 0.6);
+}
+
+.share h2 {
+  margin: 0 0 8px;
+  font-size: 26px;
+}
+
+/* The picture is tall, so it scrolls inside this */
+.share-preview {
+  max-height: 45vh;
+  overflow-y: auto;
+  border-radius: 8px;
+}
+
+.share-preview img {
+  display: block;
+  width: 100%;
+}
+
 .action-delete {
   border-color: var(--tomato);
   color: var(--tomato);
@@ -396,6 +448,115 @@ textarea:focus-visible {
     linear-gradient(90deg, rgba(31, 90, 58, 0.35) 50%, transparent 50%),
     linear-gradient(rgba(31, 90, 58, 0.35) 50%, transparent 50%);
   background-size: 48px 48px;
+}
+
+/* ---------- Tabs, My Kitchen and Grocery List ---------- */
+
+.tabs {
+  display: flex;
+  justify-content: center;
+  background: white;
+  border-bottom: 2px solid var(--green);
+}
+
+.tabs a {
+  padding: 14px 20px;
+  color: var(--green);
+  font-weight: bold;
+  text-align: center;
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  background: var(--page);
+}
+
+/* The tab you're on */
+.tabs a[aria-current] {
+  background: var(--green);
+  color: white;
+}
+
+.list-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+}
+
+.list-page h1 {
+  margin: 0 0 8px;
+  font-size: clamp(32px, 5vw, 48px);
+}
+
+.list-page h2 {
+  margin: 32px 0 8px;
+  font-size: 26px;
+}
+
+.list-page .grid {
+  padding: 16px 0 0;
+}
+
+.list-page .tile h2 {
+  margin: auto 0;
+}
+
+.list-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.button-light {
+  background: white;
+  box-shadow: inset 0 0 0 2px var(--green);
+  color: var(--green);
+}
+
+.button-light:hover {
+  background: var(--page);
+}
+
+/* Fits as many columns as there is room for */
+.checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 12px 14px;
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.checklist label:has(:checked) {
+  background: var(--butter);
+}
+
+/* Things already picked up while shopping */
+.shopping label:has(:checked) {
+  background: transparent;
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+
+.checklist input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--green);
 }
 
 /* ---------- Bigger screens ---------- */

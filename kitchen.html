@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Kitchen</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="banner banner-small">
+    <a class="site-name" href="index.html">Recipes</a>
+  </header>
+
+  <!-- Only shown when someone is logged in -->
+  <nav class="tabs" id="tabs" aria-label="Main" hidden>
+    <a href="index.html">Recipes</a>
+    <a href="kitchen.html" aria-current="page">My Kitchen</a>
+    <a href="grocery.html">Grocery List</a>
+  </nav>
+
+  <main class="list-page" id="page" hidden>
+    <h1>My Kitchen</h1>
+    <p id="intro">Check off everything you have at home. The rest goes on your grocery list.</p>
+
+    <div class="list-buttons" id="buttons">
+      <button class="button" id="make">What can I make?</button>
+      <button class="button button-light" id="all">Check everything</button>
+    </div>
+
+    <!-- Filled in when someone clicks "What can I make?" -->
+    <section id="results" aria-live="polite" hidden>
+      <h2 id="results-heading"></h2>
+      <p id="results-note"></p>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section id="list-box">
+      <h2>Ingredients</h2>
+      <p class="hint" id="count"></p>
+      <ul class="checklist" id="list"></ul>
+    </section>
+  </main>
+
+  <p class="message page-message" id="message" role="alert" hidden></p>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="ingredients.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const get = (id) => document.getElementById(id);
+    let myRecipes = [];
+    let items = []; // every ingredient in this person's recipes
+    let kitchen; // what they've checked, by ingredient
+
+    const have = (item) => Boolean(kitchen.get(item.key)?.have);
+
+    function showMessage(text) {
+      get("message").textContent = text;
+      get("message").hidden = !text;
+    }
+
+    function showCount() {
+      const checked = items.filter(have).length;
+      get("count").textContent = checked + " of " + items.length + " checked";
+      get("all").textContent = checked === items.length ? "Uncheck everything" : "Check everything";
+    }
+
+    // Shows the recipes whose ingredients are all checked
+    function showResults() {
+      const missing = (recipe) =>
+        recipeIngredients(recipe).filter((item) => !item.optional && !have(item));
+      const ready = myRecipes.filter((recipe) => missing(recipe).length === 0);
+
+      get("grid").replaceChildren(...ready.map(makeTile));
+      get("results-heading").textContent = ready.length ? "You can make" : "Nothing just yet";
+      get("results-note").textContent = "";
+      if (ready.length === 0) {
+        // Point to the recipe that needs the fewest things
+        const [closest] = [...myRecipes].sort((a, b) => missing(a).length - missing(b).length);
+        get("results-note").textContent =
+          "Closest: " + closest.name + ". You still need " +
+          missing(closest).map((item) => item.label).join(", ") + ".";
+      }
+      get("results").hidden = false;
+    }
+
+    get("make").addEventListener("click", () => {
+      showResults();
+      get("results").scrollIntoView({ block: "nearest" });
+    });
+
+    // Checks everything, or unchecks everything if it's all checked already
+    get("all").addEventListener("click", async () => {
+      const checked = items.filter(have).length;
+      const checkAll = checked < items.length;
+      // Ask first if this would replace choices they've made one by one
+      if (checkAll && checked > 0 && !confirm("Check everything? This replaces what you've checked so far.")) return;
+
+      showMessage("");
+      get("all").disabled = true;
+      try {
+        await saveKitchen(items.map((item) => ({ key: item.key, label: item.label, have: checkAll })));
+        for (const item of items) {
+          kitchen.set(item.key, { ...kitchen.get(item.key), key: item.key, label: item.label, have: checkAll });
+        }
+        for (const box of get("list").querySelectorAll("input")) box.checked = checkAll;
+        showCount();
+        if (!get("results").hidden) showResults();
+      } catch {
+        showMessage("That didn't save. Please try again.");
+      }
+      get("all").disabled = false;
+    });
+
+    async function start() {
+      if (!accountsOn) {
+        window.location.replace("index.html");
+        return;
+      }
+      showOwner(await requireLogin());
+      document.title = "My Kitchen";
+      get("tabs").hidden = false;
+      [myRecipes, kitchen] = await Promise.all([loadRecipes(), loadKitchen()]);
+      items = allIngredients(myRecipes);
+      get("page").hidden = false;
+
+      if (items.length === 0) {
+        get("intro").textContent = "Your ingredients will show up here once you've added a recipe.";
+        get("buttons").hidden = true;
+        get("list-box").hidden = true;
+        return;
+      }
+      for (const item of items) {
+        get("list").append(
+          makeCheckItem(item.label, have(item), async (checked) => {
+            showMessage("");
+            try {
+              await saveKitchen([{ key: item.key, label: item.label, have: checked }]);
+            } catch (error) {
+              showMessage(item.label + " didn't save. Please try again.");
+              throw error;
+            }
+            kitchen.set(item.key, { ...kitchen.get(item.key), key: item.key, label: item.label, have: checked });
+            showCount();
+            if (!get("results").hidden) showResults();
+          })
+        );
+      }
+      showCount();
+    }
+
+    start().catch(() => showMessage("Couldn't load your kitchen. Refresh the page to try again."));
+  </script>
+</body>
+</html>

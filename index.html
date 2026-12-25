@@ -14,10 +14,16 @@
   </header>
 
   <!-- Only shown when someone is logged in -->
-  <nav class="toolbar" id="toolbar" hidden>
+  <nav class="tabs" id="tabs" aria-label="Main" hidden>
+    <a href="index.html" aria-current="page">Recipes</a>
+    <a href="kitchen.html">My Kitchen</a>
+    <a href="grocery.html">Grocery List</a>
+  </nav>
+
+  <div class="toolbar" id="toolbar" hidden>
     <a class="button" href="add.html">Add new recipe</a>
     <button class="link-button" id="log-out">Log out</button>
-  </nav>
+  </div>
 
   <!-- This starts empty. The script below adds one tile per recipe. -->
   <main class="grid" id="grid"></main>
@@ -43,20 +49,7 @@
     const starters = document.getElementById("starters");
 
     function showRecipes(list) {
-      grid.replaceChildren();
-      for (const recipe of list) {
-        // The tile is a link that tells recipe.html which dish to show
-        const tile = document.createElement("a");
-        tile.className = "tile";
-        tile.href = "recipe.html?id=" + encodeURIComponent(recipe.id);
-
-        const name = document.createElement("h2");
-        name.textContent = recipe.name;
-
-        // The alt text is empty because the dish name is right below the photo
-        tile.append(makePhoto(recipe, ""), name);
-        grid.append(tile);
-      }
+      grid.replaceChildren(...list.map(makeTile)); // makeTile is in app.js
     }
 
     async function showMyRecipes() {
@@ -94,6 +87,7 @@
         return;
       }
       showOwner(await requireLogin());
+      document.getElementById("tabs").hidden = false;
       document.getElementById("toolbar").hidden = false;
       await showMyRecipes();
     }

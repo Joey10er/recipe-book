@@ -1,2 +1,5 @@
 # Hidden files macOS creates; not part of the website
 .DS_Store
+
+# Temporary files made by the Supabase tool
+supabase/.temp/

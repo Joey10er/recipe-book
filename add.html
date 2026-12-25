@@ -12,7 +12,7 @@
   </header>
 
   <!-- This page has two parts, shown one at a time:
-       1. "describe": say the recipe in your own words
+       1. "describe": type it in, or get help from an AI chat
        2. "review": check it, fix anything, and save
        Editing a saved recipe (add.html?id=...) goes straight to part 2. -->
   <main class="form-page">
@@ -20,19 +20,30 @@
 
     <form class="card form" id="describe" hidden>
       <h1>Add a new recipe</h1>
-      <label for="words">What's in it, and how do you make it?</label>
-      <p class="hint" id="words-hint">Your own words are fine. Rough notes and typos too.</p>
-      <textarea id="words" rows="9" maxlength="4000" aria-describedby="words-hint" required
+      <p>Already have it worked out? Go straight to the recipe card.</p>
+      <button class="button" id="by-hand" type="button">Type it in myself</button>
+
+      <h2 class="form-part">Or let AI tidy your notes</h2>
+      <p>This uses any AI chat you already have, such as Claude or ChatGPT. The free versions work.</p>
+
+      <label for="words">1. Write your rough notes</label>
+      <p class="hint" id="words-hint">Your own words are fine. Typos too.</p>
+      <textarea id="words" rows="6" maxlength="4000" aria-describedby="words-hint"
         placeholder="Can of tomatoes, can of black beans, 3 scoops cottage cheese... mix it all, top with cheese, 350 for 30 mins"></textarea>
+      <button class="button button-light" id="copy" type="button">Copy my notes for AI</button>
+      <p class="hint" id="copied" role="status"></p>
+
+      <label for="answer">2. Paste the AI's answer here</label>
+      <p class="hint" id="answer-hint">Paste what you copied into your AI chat, then copy its whole reply.</p>
+      <textarea id="answer" rows="6" aria-describedby="answer-hint" required></textarea>
       <p class="message" id="describe-message" role="alert" hidden></p>
-      <button class="button" id="clean">Clean it up</button>
-      <button class="link-button" id="by-hand" type="button">Type it in myself instead</button>
+      <button class="button" id="fill">Fill in my recipe card</button>
     </form>
 
     <form class="card form" id="review" hidden>
       <h1 id="review-heading" tabindex="-1">Does this look right?</h1>
 
-      <!-- Things the AI guessed or wasn't sure about -->
+      <!-- Only shown for a recipe that came from an AI -->
       <div class="tip" id="checks" hidden>
         <strong>Worth checking</strong>
         <ul id="checks-list"></ul>
@@ -60,13 +71,14 @@
 
       <p class="message" id="review-message" role="alert" hidden></p>
       <button class="button" id="save">Save to my recipes</button>
-      <button class="link-button" id="start-over" type="button">Back to my description</button>
+      <button class="link-button" id="start-over" type="button">Back</button>
     </form>
   </main>
 
   <script src="vendor/supabase.js"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
+  <script src="ai-notes.js"></script>
   <script>
     const get = (id) => document.getElementById(id);
     const editId = new URLSearchParams(window.location.search).get("id");
@@ -100,20 +112,37 @@
       get("review-heading").focus({ preventScroll: true });
     }
 
-    // Part 1: send the description to the AI
-    get("describe").addEventListener("submit", async (event) => {
+    // Part 1: copy the notes, with instructions for the AI (see ai-notes.js)
+    get("copy").addEventListener("click", async () => {
+      if (!get("words").value.trim()) {
+        get("copied").textContent = "Write a few notes first.";
+        get("words").focus();
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(aiRequest(get("words").value));
+        get("copied").textContent = "Copied. Now paste it into your AI chat.";
+      } catch {
+        get("copied").textContent = "Your browser blocked copying. Allow it for this site, then try again.";
+      }
+    });
+
+    // Then turn the AI's answer into a recipe to check
+    get("describe").addEventListener("submit", (event) => {
       event.preventDefault();
       showMessage("describe-message", "");
-      get("clean").disabled = true;
-      get("clean").textContent = "Cleaning it up...";
-      try {
-        const { recipe, checks } = await callFunction("clean-recipe", { words: get("words").value });
-        showReview(recipe, checks);
-      } catch (error) {
-        showMessage("describe-message", error.message);
+      const recipe = readAnswer(get("answer").value);
+      if (recipe.ingredients.length === 0 && recipe.steps.length === 0) {
+        showMessage(
+          "describe-message",
+          "I couldn't find a recipe in that. Paste the AI's whole reply, including the words Ingredients and Steps."
+        );
+        return;
       }
-      get("clean").disabled = false;
-      get("clean").textContent = "Clean it up";
+      const checks = ["AI can make mistakes, so check the amounts, times and temperatures."];
+      if (recipe.ingredients.length === 0) checks.push("No ingredients were found.");
+      if (recipe.steps.length === 0) checks.push("No steps were found.");
+      showReview(recipe, checks);
     });
 
     get("by-hand").addEventListener("click", () => {
@@ -192,7 +221,7 @@
     start().catch(() => {
       get("describe").hidden = false;
       showMessage("describe-message", "Couldn't reach your recipes. Refresh the page to try again.");
-      get("clean").disabled = true;
+      get("fill").disabled = true;
     });
   </script>
 </body>

@@ -68,6 +68,56 @@ async function callFunction(name, body) {
   throw new Error(message);
 }
 
+// Makes the card for one recipe: a link with its photo and name
+function makeTile(recipe) {
+  const tile = document.createElement("a");
+  tile.className = "tile";
+  tile.href = "recipe.html?id=" + encodeURIComponent(recipe.id);
+
+  const name = document.createElement("h2");
+  name.textContent = recipe.name;
+
+  // The alt text is empty because the dish name is right below the photo
+  tile.append(makePhoto(recipe, ""), name);
+  return tile;
+}
+
+// ---------- My Kitchen and Grocery List ----------
+
+// Gives back the person's saved ingredients, looked up by key
+async function loadKitchen() {
+  const { data, error } = await db.from("kitchen_items").select("*");
+  if (error) throw error;
+  return new Map(data.map((row) => [row.key, row]));
+}
+
+// Adds or updates ingredients. Every row must have the same set of fields.
+async function saveKitchen(rows) {
+  const { error } = await db.from("kitchen_items").upsert(rows, { onConflict: "user_id,key" });
+  if (error) throw error;
+}
+
+// Makes one line with a checkbox. If saving fails, the box goes back to how it was.
+function makeCheckItem(text, checked, save) {
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = checked;
+  box.addEventListener("change", async () => {
+    box.disabled = true;
+    try {
+      await save(box.checked);
+    } catch {
+      box.checked = !box.checked;
+    }
+    box.disabled = false;
+  });
+  const label = document.createElement("label");
+  label.append(box, text);
+  const line = document.createElement("li");
+  line.append(label);
+  return line;
+}
+
 // ---------- Photos ----------
 
 // Shows a recipe's photo, or a plain tablecloth if it doesn't have one

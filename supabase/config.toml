@@ -1,0 +1,5 @@
+# Used only if you deploy with the Supabase command line tool.
+# People signing up aren't logged in yet, so this function can't require it.
+# It checks the invite code instead.
+[functions.sign-up]
+verify_jwt = false

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in | Recipe Book</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="banner">
+    <h1 class="site-name">Recipe Book</h1>
+  </header>
+
+  <main class="form-page narrow">
+    <form class="card form" id="form">
+      <h2 id="heading">Log in</h2>
+
+      <label for="username">Username</label>
+      <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+
+      <!-- Only shown when creating an account -->
+      <div id="invite-box" hidden>
+        <label for="invite">Invite code</label>
+        <input id="invite" autocomplete="off">
+        <p class="hint">Ask whoever shared this site with you.</p>
+      </div>
+
+      <p class="message" id="message" role="alert" hidden></p>
+      <button class="button" id="submit">Log in</button>
+      <button class="link-button" id="switch" type="button">New here? Create an account</button>
+    </form>
+  </main>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const get = (id) => document.getElementById(id);
+    let creating = false; // false = logging in, true = creating an account
+
+    if (!accountsOn) {
+      window.location.replace("index.html");
+    } else {
+      // Already logged in? Go straight to the recipes.
+      db.auth.getSession().then(({ data }) => {
+        if (data.session) window.location.replace("index.html");
+      });
+    }
+
+    function showMessage(text) {
+      get("message").textContent = text;
+      get("message").hidden = !text;
+    }
+
+    get("switch").addEventListener("click", () => {
+      creating = !creating;
+      get("heading").textContent = creating ? "Create an account" : "Log in";
+      get("submit").textContent = creating ? "Create account" : "Log in";
+      get("switch").textContent = creating
+        ? "Already have an account? Log in"
+        : "New here? Create an account";
+      get("invite-box").hidden = !creating;
+      get("invite").required = creating;
+      get("password").autocomplete = creating ? "new-password" : "current-password";
+      showMessage("");
+    });
+
+    get("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const username = get("username").value.trim();
+      const password = get("password").value;
+      showMessage("");
+      get("submit").disabled = true;
+
+      try {
+        if (creating) {
+          await callFunction("sign-up", { username, password, invite: get("invite").value.trim() });
+        }
+        const { error } = await db.auth.signInWithPassword({
+          email: usernameToEmail(username),
+          password,
+        });
+        if (error) {
+          throw new Error(
+            error.code === "invalid_credentials"
+              ? "That username and password don't match."
+              : "Couldn't log in. Please try again in a minute."
+          );
+        }
+        window.location.replace("index.html");
+      } catch (error) {
+        showMessage(error.message);
+        get("submit").disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

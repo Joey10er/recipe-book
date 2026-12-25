@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="192" viewBox="0 0 576 192">
+  <!-- Vegetables and proteins for the banner. Each shape is defined once here... -->
+  <defs>
+    <!-- Carrot -->
+    <g id="carrot">
+    <path d="M-3-12C-12-14-15-24-13-32C-7-31-4-28-2-24C-3-29-1-33 2-35C5-31 5-27 4-23C7-28 11-30 15-29C15-21 11-14 3-12Z" fill="#4f9a45"/>
+    <path d="M-12-10Q0-19 12-10Q11 14 0 34Q-11 14-12-10Z" fill="#f08a2c"/>
+    <path d="M-10-1H-3M9 6H3M-6 14H0" stroke="#c4600f" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <!-- Fried egg -->
+    <g id="egg">
+    <path d="M-31 2C-35-16-16-26-2-24C12-32 32-20 30-4C36 12 20 26 4 22C-10 30-28 20-31 2Z" fill="#fff6e3"/>
+    <circle cx="1" cy="-1" r="12" fill="#ffb81f"/>
+    <path d="M-5-4Q-3-9 2-9" fill="none" stroke="#ffe49a" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <!-- Broccoli -->
+    <g id="broccoli">
+    <path d="M-8 2H8L7 24Q6 30 0 30Q-6 30-7 24Z" fill="#9ccb6b"/>
+    <g fill="#3f8a3a"><circle cx="-17" cy="-3" r="12"/><circle cx="17" cy="-3" r="12"/><circle cx="-9" cy="-17" r="13"/><circle cx="10" cy="-17" r="13"/><circle cy="-4" r="13"/></g>
+    <g fill="#62ac50"><circle cx="-12" cy="-20" r="5"/><circle cx="9" cy="-20" r="5"/><circle cx="-18" cy="-5" r="4"/><circle cx="17" cy="-6" r="4"/><circle cx="-1" cy="-7" r="5"/></g>
+    </g>
+    <!-- Chicken drumstick -->
+    <g id="chicken">
+    <path d="M-4 10H4V23Q11 21 11 27Q10 33 3 31Q0 34-3 31Q-10 33-11 27Q-11 21-4 23Z" fill="#fff6e3"/>
+    <path d="M0-32C15-32 21-19 19-7C17 5 10 14 0 14C-10 14-17 5-19-7C-21-19-15-32 0-32Z" fill="#c8752c"/>
+    <path d="M-11-10Q-11-22-2-25" fill="none" stroke="#eda75c" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <!-- Steak -->
+    <g id="steak">
+    <path d="M-28-4C-30-20-14-26 2-22C20-20 32-10 29 4C27 16 14 14 6 18C-6 26-26 18-28-4Z" fill="#f6dfd2"/>
+    <path d="M-23-4C-24-16-12-21 2-17C17-15 26-8 24 2C22 10 12 9 4 13C-6 19-21 13-23-4Z" fill="#a83232"/>
+    <path d="M-14-4Q-6-12 4-7M-8 6Q2-2 14-1" fill="none" stroke="#f6dfd2" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <!-- Bell pepper -->
+    <g id="pepper">
+    <path d="M-3-16Q-4-27 4-32L9-28Q3-24 4-16Z" fill="#4f9a45"/>
+    <path d="M0-15C8-23 27-20 26-2C25 13 18 28 9 27Q4 27 0 24Q-4 27-9 27C-18 28-25 13-26-2C-27-20-8-23 0-15Z" fill="#d8412a"/>
+    <path d="M-17-5Q-17 8-11 16" fill="none" stroke="#f48a70" stroke-width="4" stroke-linecap="round"/>
+    <path d="M0-8Q3 6 0 17" fill="none" stroke="#a82c1a" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <!-- Fish -->
+    <g id="fish">
+    <path d="M12 0L31-14Q27 0 31 14Z" fill="#4c7f9e"/>
+    <path d="M-32 1Q-18-18 2-16Q14-13 20 0Q14 14 2 17Q-18 18-32 1Z" fill="#6aa3c4"/>
+    <path d="M-14-11Q-7 1-14 13" fill="none" stroke="#3f6d89" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-2-5Q2 0-2 5M7-5Q11 0 7 5" fill="none" stroke="#b9dbeb" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="-21" cy="-2" r="3" fill="#26332b"/>
+    </g>
+    <!-- Eggplant -->
+    <g id="eggplant">
+    <path d="M0-17C10-17 12-8 14 0C18 8 20 14 17 22C13 33-13 33-17 22C-20 14-18 8-14 0C-12-8-10-17 0-17Z" fill="#6a3a86"/>
+    <path d="M-3-22V-32Q0-35 4-33V-22Q12-20 13-9Q7-13 5-8Q1-13-2-7Q-6-13-13-9Q-12-20-3-22Z" fill="#4f9a45"/>
+    <path d="M-9 6Q-13 14-9 21" fill="none" stroke="#a67bc0" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- ...then drawn twice: a white outline first, then the picture on top -->
+  <g transform="translate(36 36) rotate(28) scale(0.9)">
+    <use href="#carrot" stroke="white" stroke-width="8" stroke-linejoin="round"/>
+    <use href="#carrot"/>
+  </g>
+  <g transform="translate(180 36) rotate(-8) scale(0.9)">
+    <use href="#egg" stroke="white" stroke-width="8" stroke-linejoin="round"/>
+    <use href="#egg"/>
+  </g>
+  <g transform="translate(324 36) rotate(8) scale(0.9)">
+    <use href="#broccoli" stroke="white" stroke-width="8" stroke-linejoin="round"/>
+    <use href="#broccoli"/>
+  </g>
+  <g transform="translate(468 36) rotate(32) scale(0.9)">
+    <use href="#chicken" stroke="white" stroke-width="8" stroke-linejoin="round"/>
+    <use href="#chicken"/>
+  </g>
+  <g transform="translate(108 156) rotate(-8) scale(0.9)">
+    <use href="#steak" stroke="white" stroke-width="8" stroke-linejoin="round"/>
+    <use href="#steak"/>
+  </g>
+  <g transform="translate(252 156) rotate(-8) scale(0.9)">
+    <use href="#pepper" stroke="white" stroke-width="8" stroke-linejoin="round"/>
+    <use href="#pepper"/>
+  </g>
+  <g transform="translate(396 156) rotate(-10) scale(0.9)">
+    <use href="#fish" stroke="white" stroke-width="8" stroke-linejoin="round"/>
+    <use href="#fish"/>
+  </g>
+  <g transform="translate(540 156) rotate(24) scale(0.9)">
+    <use href="#eggplant" stroke="white" stroke-width="8" stroke-linejoin="round"/>
+    <use href="#eggplant"/>
+  </g>
+</svg>

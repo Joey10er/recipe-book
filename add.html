@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add a recipe</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="banner banner-small">
+    <a class="site-name" href="index.html">Recipes</a>
+  </header>
+
+  <!-- This page has two parts, shown one at a time:
+       1. "describe": say the recipe in your own words
+       2. "review": check it, fix anything, and save
+       Editing a saved recipe (add.html?id=...) goes straight to part 2. -->
+  <main class="form-page">
+    <a class="back" id="back" href="index.html">Back to all recipes</a>
+
+    <form class="card form" id="describe" hidden>
+      <h1>Add a new recipe</h1>
+      <label for="words">What's in it, and how do you make it?</label>
+      <p class="hint" id="words-hint">Your own words are fine. Rough notes and typos too.</p>
+      <textarea id="words" rows="9" maxlength="4000" aria-describedby="words-hint" required
+        placeholder="Can of tomatoes, can of black beans, 3 scoops cottage cheese... mix it all, top with cheese, 350 for 30 mins"></textarea>
+      <p class="message" id="describe-message" role="alert" hidden></p>
+      <button class="button" id="clean">Clean it up</button>
+      <button class="link-button" id="by-hand" type="button">Type it in myself instead</button>
+    </form>
+
+    <form class="card form" id="review" hidden>
+      <h1 id="review-heading" tabindex="-1">Does this look right?</h1>
+
+      <!-- Things the AI guessed or wasn't sure about -->
+      <div class="tip" id="checks" hidden>
+        <strong>Worth checking</strong>
+        <ul id="checks-list"></ul>
+      </div>
+
+      <label for="name">Name</label>
+      <input id="name" maxlength="120" required>
+
+      <label for="details">Servings and time</label>
+      <input id="details" maxlength="120" placeholder="Serves 4 · 35 minutes">
+
+      <label for="ingredients">Ingredients</label>
+      <p class="hint" id="ingredients-hint">One per line. End a line with a colon to make it a heading.</p>
+      <textarea id="ingredients" rows="8" aria-describedby="ingredients-hint" required></textarea>
+
+      <label for="steps">Steps</label>
+      <p class="hint" id="steps-hint">One per line. They get numbered for you.</p>
+      <textarea id="steps" rows="9" aria-describedby="steps-hint" required></textarea>
+
+      <label for="tip">Tip (optional)</label>
+      <textarea id="tip" rows="2"></textarea>
+
+      <label for="photo">Photo (optional)</label>
+      <input id="photo" type="file" accept="image/*">
+
+      <p class="message" id="review-message" role="alert" hidden></p>
+      <button class="button" id="save">Save to my recipes</button>
+      <button class="link-button" id="start-over" type="button">Back to my description</button>
+    </form>
+  </main>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const get = (id) => document.getElementById(id);
+    const editId = new URLSearchParams(window.location.search).get("id");
+    let user;
+    let saved = null; // the recipe being edited, if there is one
+
+    function showMessage(id, text) {
+      get(id).textContent = text;
+      get(id).hidden = !text;
+    }
+
+    function showReview(recipe, checks) {
+      get("name").value = recipe.name;
+      get("details").value = recipe.details;
+      get("ingredients").value = ingredientsToText(recipe.ingredients);
+      get("steps").value = recipe.steps.join("\n");
+      get("tip").value = recipe.tip || "";
+
+      get("checks-list").replaceChildren();
+      for (const check of checks) {
+        const li = document.createElement("li");
+        li.textContent = check;
+        get("checks-list").append(li);
+      }
+      get("checks").hidden = checks.length === 0;
+
+      showMessage("review-message", "");
+      get("describe").hidden = true;
+      get("review").hidden = false;
+      window.scrollTo(0, 0);
+      get("review-heading").focus({ preventScroll: true });
+    }
+
+    // Part 1: send the description to the AI
+    get("describe").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      showMessage("describe-message", "");
+      get("clean").disabled = true;
+      get("clean").textContent = "Cleaning it up...";
+      try {
+        const { recipe, checks } = await callFunction("clean-recipe", { words: get("words").value });
+        showReview(recipe, checks);
+      } catch (error) {
+        showMessage("describe-message", error.message);
+      }
+      get("clean").disabled = false;
+      get("clean").textContent = "Clean it up";
+    });
+
+    get("by-hand").addEventListener("click", () => {
+      showReview({ name: "", details: "", ingredients: [], steps: [], tip: "" }, []);
+      get("review-heading").textContent = "Add a new recipe";
+    });
+
+    get("start-over").addEventListener("click", () => {
+      get("review").hidden = true;
+      get("describe").hidden = false;
+      get("review-heading").textContent = "Does this look right?";
+      get("words").focus();
+    });
+
+    // Part 2: save what's in the boxes
+    get("review").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      showMessage("review-message", "");
+      get("save").disabled = true;
+      let newPhoto = null;
+      try {
+        const file = get("photo").files[0];
+        if (file) newPhoto = await uploadPhoto(file, user.id);
+
+        const recipe = {
+          name: get("name").value.trim(),
+          details: get("details").value.trim(),
+          ingredients: textToIngredients(get("ingredients").value),
+          steps: textToLines(get("steps").value),
+          tip: get("tip").value.trim(),
+        };
+        if (newPhoto) recipe.photo = newPhoto;
+
+        const table = db.from("recipes");
+        const request = saved ? table.update(recipe).eq("id", saved.id) : table.insert(recipe);
+        const { data, error } = await request.select().single();
+        if (error) throw new Error("That didn't save. Please try again.");
+
+        // The old photo isn't needed once a new one has replaced it
+        if (saved && newPhoto) await removePhoto(saved.photo);
+        window.location.replace("recipe.html?id=" + data.id);
+      } catch (error) {
+        if (newPhoto) await removePhoto(newPhoto);
+        showMessage("review-message", error.message);
+        get("save").disabled = false;
+      }
+    });
+
+    async function start() {
+      if (!accountsOn) {
+        window.location.replace("index.html");
+        return;
+      }
+      user = await requireLogin();
+      showOwner(user);
+
+      if (!editId) {
+        document.title = "Add a recipe";
+        get("describe").hidden = false;
+        return;
+      }
+      saved = await loadRecipe(editId);
+      if (!saved) {
+        window.location.replace("index.html");
+        return;
+      }
+      document.title = "Edit " + saved.name;
+      get("back").href = "recipe.html?id=" + saved.id;
+      get("back").textContent = "Back to the recipe";
+      get("start-over").hidden = true;
+      get("save").textContent = "Save changes";
+      get("review-heading").textContent = "Edit recipe";
+      showReview(saved, []);
+    }
+
+    start().catch(() => {
+      get("describe").hidden = false;
+      showMessage("describe-message", "Couldn't reach your recipes. Refresh the page to try again.");
+      get("clean").disabled = true;
+    });
+  </script>
+</body>
+</html>

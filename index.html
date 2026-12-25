@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Joey's Recipes</title>
+  <!-- This line connects the page to its styling -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The banner, with the site name on a label -->
+  <header class="banner">
+    <h1 class="site-name">Joey's Recipes</h1>
+  </header>
+
+  <!-- Only shown when someone is logged in -->
+  <nav class="toolbar" id="toolbar" hidden>
+    <a class="button" href="add.html">Add new recipe</a>
+    <button class="link-button" id="log-out">Log out</button>
+  </nav>
+
+  <!-- This starts empty. The script below adds one tile per recipe. -->
+  <main class="grid" id="grid"></main>
+
+  <!-- Shown to someone who hasn't saved any recipes yet -->
+  <section class="empty" id="empty" hidden>
+    <h2>No recipes yet</h2>
+    <p>Add your first one, or start with two easy examples.</p>
+    <button class="button" id="starters">Add the example recipes</button>
+  </section>
+
+  <p class="message page-message" id="message" role="alert" hidden></p>
+
+  <!-- Load these first, so the script below can use them -->
+  <script src="vendor/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="recipes.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const grid = document.getElementById("grid");
+    const empty = document.getElementById("empty");
+    const message = document.getElementById("message");
+    const starters = document.getElementById("starters");
+
+    function showRecipes(list) {
+      grid.replaceChildren();
+      for (const recipe of list) {
+        // The tile is a link that tells recipe.html which dish to show
+        const tile = document.createElement("a");
+        tile.className = "tile";
+        tile.href = "recipe.html?id=" + encodeURIComponent(recipe.id);
+
+        const name = document.createElement("h2");
+        name.textContent = recipe.name;
+
+        // The alt text is empty because the dish name is right below the photo
+        tile.append(makePhoto(recipe, ""), name);
+        grid.append(tile);
+      }
+    }
+
+    async function showMyRecipes() {
+      const mine = await loadRecipes();
+      showRecipes(mine);
+      grid.hidden = mine.length === 0;
+      empty.hidden = mine.length > 0;
+    }
+
+    // Copies the recipes in recipes.js into this person's list
+    starters.addEventListener("click", async () => {
+      starters.disabled = true;
+      message.hidden = true;
+      const now = Date.now();
+      const copies = recipes.map(({ id, ...recipe }, i) => ({
+        tip: "",
+        ...recipe,
+        created_at: new Date(now + i).toISOString(), // keeps them in order
+      }));
+      const { error } = await db.from("recipes").insert(copies);
+      if (error) {
+        message.textContent = "Those didn't save. Please try again.";
+        message.hidden = false;
+      } else {
+        await showMyRecipes();
+      }
+      starters.disabled = false;
+    });
+
+    document.getElementById("log-out").addEventListener("click", logOut);
+
+    async function start() {
+      if (!accountsOn) {
+        showRecipes(recipes);
+        return;
+      }
+      showOwner(await requireLogin());
+      document.getElementById("toolbar").hidden = false;
+      await showMyRecipes();
+    }
+
+    start().catch(() => {
+      message.textContent = "Couldn't load your recipes. Refresh the page to try again.";
+      message.hidden = false;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Joey's Recipes</title>
+  <!-- This line connects the page to its styling -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The banner. The site name links back to the home page. -->
+  <header class="banner banner-small">
+    <a class="site-name" href="index.html">Joey's Recipes</a>
+  </header>
+
+  <main class="recipe-page">
+    <a class="back" href="index.html">Back to all recipes</a>
+
+    <!-- The recipe. The script below fills in the empty parts.
+         "hidden" keeps it out of sight until a recipe is found. -->
+    <article id="card" hidden>
+      <div class="intro">
+        <div id="photo"></div>
+        <div>
+          <h1 id="name"></h1>
+          <p class="details" id="details"></p>
+
+          <!-- Only shown for recipes saved to an account -->
+          <p class="actions" id="actions" hidden>
+            <a class="action" id="edit">Edit recipe</a>
+            <button class="action action-delete" id="delete">Delete recipe</button>
+          </p>
+        </div>
+      </div>
+
+      <div class="method">
+        <section class="card">
+          <h2>Ingredients</h2>
+          <div id="ingredients"></div>
+        </section>
+
+        <section class="steps">
+          <h2>Steps</h2>
+          <ol id="steps"></ol>
+
+          <!-- Only shown for recipes that have a tip -->
+          <p class="tip" id="tip" hidden></p>
+        </section>
+      </div>
+    </article>
+
+    <!-- Shown only if the link doesn't match any recipe -->
+    <article class="card" id="not-found" hidden>
+      <h1>Recipe not found</h1>
+      <p>There's no recipe at this link. Go back to see all the recipes.</p>
+    </article>
+
+    <p class="message" id="message" role="alert" hidden></p>
+  </main>
+
+  <!-- Load the recipes first, so the script below can use them -->
+  <script src="vendor/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="recipes.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // Read the id from the page address, such as recipe.html?id=greek-salad
+    const id = new URLSearchParams(window.location.search).get("id");
+
+    // Adds each piece of text to a list as its own line
+    function fillList(list, lines) {
+      for (const line of lines) {
+        const li = document.createElement("li");
+        li.textContent = line;
+        list.append(li);
+      }
+    }
+
+    // Shows one plain ingredient list, or several lists with headings
+    function showIngredients(ingredients) {
+      const box = document.getElementById("ingredients");
+      const isGrouped = typeof ingredients[0] === "object";
+      const groups = isGrouped ? ingredients : [{ items: ingredients }];
+
+      for (const group of groups) {
+        if (group.heading) {
+          const heading = document.createElement("h3");
+          heading.textContent = group.heading;
+          box.append(heading);
+        }
+        const list = document.createElement("ul");
+        fillList(list, group.items);
+        box.append(list);
+      }
+    }
+
+    function showRecipe(recipe, siteTitle) {
+      document.title = recipe.name + " | " + siteTitle;
+      const photo = makePhoto(recipe, recipe.name);
+      photo.classList.add("photo");
+      document.getElementById("photo").append(photo);
+      document.getElementById("name").textContent = recipe.name;
+      document.getElementById("details").textContent = recipe.details;
+      showIngredients(recipe.ingredients);
+      fillList(document.getElementById("steps"), recipe.steps);
+      if (recipe.tip) {
+        document.getElementById("tip").textContent = "Tip: " + recipe.tip;
+        document.getElementById("tip").hidden = false;
+      }
+      document.getElementById("card").hidden = false;
+    }
+
+    // Turns on the Edit and Delete buttons for a saved recipe
+    function showActions(recipe) {
+      document.getElementById("edit").href = "add.html?id=" + recipe.id;
+      document.getElementById("delete").addEventListener("click", async () => {
+        if (!confirm('Delete "' + recipe.name + '"? This can\'t be undone.')) return;
+        const { error } = await db.from("recipes").delete().eq("id", recipe.id);
+        if (error) {
+          showMessage("That didn't delete. Please try again.");
+          return;
+        }
+        await removePhoto(recipe.photo);
+        window.location.replace("index.html");
+      });
+      document.getElementById("actions").hidden = false;
+    }
+
+    function showMessage(text) {
+      document.getElementById("message").textContent = text;
+      document.getElementById("message").hidden = false;
+    }
+
+    async function start() {
+      let recipe;
+      let siteTitle = "Joey's Recipes";
+      if (accountsOn) {
+        siteTitle = showOwner(await requireLogin());
+        recipe = await loadRecipe(id);
+      } else {
+        recipe = recipes.find((item) => item.id === id);
+      }
+
+      if (!recipe) {
+        document.getElementById("not-found").hidden = false;
+        return;
+      }
+      showRecipe(recipe, siteTitle);
+      if (accountsOn) showActions(recipe);
+    }
+
+    start().catch(() => showMessage("Couldn't load this recipe. Refresh the page to try again."));
+  </script>
+</body>
+</html>
